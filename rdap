@@ -24,7 +24,7 @@ Default behavior:
     - Queries RDAP servers using HTTPS
 
 Supported TLDs:
-    .com, .net, .org, .biz, .us, .uk, .gov, .edu, .kr, .mobi, .tv, .ai, .io, .ws, .bz
+    .com, .net, .org, .biz, .info, .us, .uk, .gov, .edu, .kr, .mobi, .tv, .ai, .io, .ws, .bz
     .ac.uk, .gov.uk, .co.kr, .or.kr, .ne.kr, .pe.kr, .go.kr, .re.kr, etc. (multi-level TLDs)
 EOF
     exit 0
@@ -93,6 +93,7 @@ declare -A RDAP_SERVERS=(
     [net]="https://rdap.verisign.com/net/v1"
     [org]="https://rdap.publicinterestregistry.org/rdap"
     [biz]="https://rdap.identitydigital.services/rdap"
+    [info]="https://rdap.identitydigital.services/rdap"
     [mobi]="https://rdap.identitydigital.services/rdap"
     [edu]="https://rdap.educause.edu"
     [gov]="https://rdap.dotgov.gov"
@@ -180,10 +181,10 @@ for domain in ${domains[@]}; do
 
     # Check if domain has no TLD (no dot in the name)
     if [[ ! "$domain" =~ \. ]]; then
-        # Word with no TLD - query .com, .net, .org, .us with -s option
-        echo "Info: No TLD detected for '$domain' - querying .com, .net, .org, and .us"
+        # Word with no TLD - query .com, .net, .org, .info, .us with -s option
+        echo "Info: No TLD detected for '$domain' - querying .com, .net, .org, .info, and .us"
         echo ""
-        for tld in com net org us; do
+        for tld in com net org info us; do
             "$0" -s "$domain.$tld"
         done
         continue
@@ -209,7 +210,7 @@ for domain in ${domains[@]}; do
     # Check if TLD is configured
     if [[ -z "${RDAP_SERVERS[$tld]}" ]]; then
         echo "ERROR: Unsupported TLD '.$tld' for domain '$domain'" >&2
-        echo "       Supported TLDs: .com, .net, .org, .biz, .us, .uk, .gov, .edu, .kr, .mobi, .tv, .ai, .io, .ws, .bz" >&2
+        echo "       Supported TLDs: .com, .net, .org, .biz, .info, .us, .uk, .gov, .edu, .kr, .mobi, .tv, .ai, .io, .ws, .bz" >&2
         echo "       Multi-level TLDs: .ac.uk, .gov.uk, .co.kr, .or.kr, .ne.kr, .pe.kr, .go.kr, .re.kr, etc." >&2
         continue
     fi
