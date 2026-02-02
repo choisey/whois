@@ -240,17 +240,31 @@ for domain in ${domains[@]}; do
         # Construct RDAP URL
         rdap_url="${rdap_server}/domain/${domain}"
 
-        # Perform lookup using curl
-        if ! curl -sf -H "Accept: application/rdap+json" "$rdap_url" > "$cache_dir/$domain"; then
-            echo "ERROR: RDAP lookup failed for '$domain'" >&2
-            echo "       URL: $rdap_url" >&2
-            echo "       Please check your network connection and try again" >&2
-            rm -f "$cache_dir/$domain"
-            continue
+        # Perform lookup using curl with HTTP status code capture
+        http_code=$(curl -sw "%{http_code}" -H "Accept: application/rdap+json" "$rdap_url" -o "$cache_dir/$domain" 2>/dev/null)
+
+        if [[ "$http_code" != "200" ]]; then
+            # Handle 404 (domain doesn't exist) specially in summary mode
+            if [[ "$http_code" == "404" ]] && [[ "$summary" -eq 1 ]]; then
+                # Create empty cache file to indicate domain is available
+                echo '{}' > "$cache_dir/$domain"
+            else
+                # Show error for non-summary mode or other HTTP errors
+                echo "ERROR: RDAP lookup failed for '$domain'" >&2
+                echo "       URL: $rdap_url" >&2
+                if [[ "$http_code" == "404" ]]; then
+                    echo "       Domain not found (HTTP 404)" >&2
+                else
+                    echo "       HTTP status code: $http_code" >&2
+                    echo "       Please check your network connection and try again" >&2
+                fi
+                rm -f "$cache_dir/$domain"
+                continue
+            fi
         fi
 
-        # Check if response is not empty
-        if [[ ! -s "$cache_dir/$domain" ]]; then
+        # Check if response is not empty (skip for 404 in summary mode)
+        if [[ ! -s "$cache_dir/$domain" ]] && [[ "$http_code" == "200" ]]; then
             echo "ERROR: Empty response received for '$domain'" >&2
             echo "       URL: $rdap_url" >&2
             echo "       The domain may not exist or the server may be unavailable" >&2
