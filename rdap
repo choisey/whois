@@ -10,6 +10,8 @@ Options:
     -f, --force-refresh   Force a new lookup bypassing cached data
     -j, --json            Output raw JSON response
     -s, --summary         Show only registration and expiry dates (brief output)
+    --cache-dir DIR       Where to keep cached answers
+                          (default: \$RDAP_CACHE_DIR, \$XDG_CACHE_HOME/rdap or ~/.cache/rdap)
     -h, --help            Display this help message and exit
 
 Examples:
@@ -34,16 +36,37 @@ if [[ $# -lt 1 ]]; then
     show_help
 fi
 
-# Convert long options to short options
+# Default cache directory (XDG_CACHE_HOME is only valid as an absolute path)
+if [[ "$XDG_CACHE_HOME" == /* ]]; then
+    cache_dir="$XDG_CACHE_HOME/rdap"
+else
+    cache_dir="$HOME/.cache/rdap"
+fi
+cache_dir="${RDAP_CACHE_DIR:-$cache_dir}"
+
+# Convert long options to short options (--cache-dir has no short form and is handled here)
 args=()
-for arg in "$@"; do
-    case "$arg" in
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --cache-dir|--cache-dir=*)
+            if [[ "$1" == *=* ]]; then
+                cache_dir="${1#*=}"
+            else
+                cache_dir="$2"
+                shift
+            fi
+            if [[ -z "$cache_dir" ]]; then
+                echo "ERROR: --cache-dir requires a directory" >&2
+                exit 1
+            fi
+            ;;
         --force-refresh) args+=("-f") ;;
         --json)          args+=("-j") ;;
         --summary)       args+=("-s") ;;
         --help)          args+=("-h") ;;
-        *)               args+=("$arg") ;;
+        *)               args+=("$1") ;;
     esac
+    shift
 done
 set -- "${args[@]}"
 
@@ -80,12 +103,13 @@ shift $((OPTIND - 1))
 # Collect domain names
 domains=("$@")
 
-dir=$(dirname "$0")
-cache_dir="$dir/rdap-cache"
-
-if [[ ! -d "$cache_dir" ]]; then
-    mkdir -p "$cache_dir"
+if ! mkdir -p "$cache_dir"; then
+    echo "ERROR: Cannot create cache directory '$cache_dir'" >&2
+    exit 1
 fi
+
+# Bare words re-run this script, which must use the same cache
+export RDAP_CACHE_DIR="$cache_dir"
 
 # Configuration: RDAP servers by TLD
 declare -A RDAP_SERVERS=(
@@ -182,8 +206,8 @@ for domain in ${domains[@]}; do
     # Check if domain has no TLD (no dot in the name)
     if [[ ! "$domain" =~ \. ]]; then
         # Word with no TLD - query .com, .net, .org, .info, .us with -s option
-        echo "Info: No TLD detected for '$domain' - querying .com, .net, .org, .info, and .us"
-        echo ""
+        #echo "Info: No TLD detected for '$domain' - querying .com, .net, .org, .info, and .us"
+        #echo ""
         for tld in com net org info us; do
             "$0" -s "$domain.$tld"
         done
