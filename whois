@@ -146,8 +146,8 @@ for domain in ${domains[@]}; do
     # Check if domain has no TLD (no dot in the name)
     if [[ ! "$domain" =~ \. ]]; then
         # Word with no TLD - query .com, .net, .org, .us with -s option
-        echo "Info: No TLD detected for '$domain' - querying .com, .net, .org, and .us"
-        echo ""
+        #echo "Info: No TLD detected for '$domain' - querying .com, .net, .org, and .us"
+        #echo ""
         for tld in com net org us; do
             "$0" -s "$domain.$tld"
         done
