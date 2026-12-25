@@ -79,11 +79,11 @@ shift $((OPTIND - 1))
 # Collect domain names
 domains=("$@")
 
-dir=$(dirname "$0")
-cache_dir="$dir/whois-cache"
+cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/whois"
 
-if [[ ! -d "$cache_dir" ]]; then
-    mkdir -p "$cache_dir"
+if ! mkdir -p "$cache_dir"; then
+    echo "ERROR: Cannot create cache directory '$cache_dir'" >&2
+    exit 1
 fi
 
 # Configuration: WHOIS servers by TLD

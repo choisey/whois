@@ -61,7 +61,7 @@ Both tools provide domain name registration information with support for multipl
    - `QUERY_PREFIXES`: Special query prefixes (e.g., "=" for .com/.net thick whois)
    - `RATE_LIMITS`: Daily query limits per TLD (e.g., .kr=200, .org=200)
 3. **Domain Processing Loop** (lines 144-355): Main logic for each domain
-4. **Cache Management** (`whois-cache/`): Stores raw WHOIS responses as files named after domains
+4. **Cache Management** (`~/.cache/whois/`): Stores raw WHOIS responses as files named after domains
 
 **rdap script** (`/rdap`): Modern RDAP implementation querying via HTTPS/JSON:
 
@@ -71,7 +71,7 @@ Both tools provide domain name registration information with support for multipl
    - `RATE_LIMITS`: Same rate limiting structure as whois
 3. **Protocol Difference**: Uses `curl` with HTTPS GET requests to RDAP endpoints instead of raw TCP
 4. **Response Format**: JSON responses parsed with `jq` for formatted output or date extraction
-5. **Cache Management** (`rdap-cache/`): Stores JSON responses as files named after domains
+5. **Cache Management** (`~/.cache/rdap/` by default; override with `--cache-dir` or `RDAP_CACHE_DIR`): Stores JSON responses as files named after domains
 
 ### Key Features
 
@@ -106,11 +106,11 @@ Both tools provide domain name registration information with support for multipl
 ### Cache Structure
 
 **WHOIS caching:**
-- Primary cache: `whois-cache/<domain>` - stores raw registry WHOIS response (plain text)
-- Registrar cache: `whois-cache/registrar-<server>-cache/<domain>` - stores optional registrar-specific response
+- Primary cache: `~/.cache/whois/<domain>` - stores raw registry WHOIS response (plain text)
+- Registrar cache: `~/.cache/whois/registrar-<server>-cache/<domain>` - stores optional registrar-specific response
 
 **RDAP caching:**
-- Primary cache: `rdap-cache/<domain>` - stores JSON RDAP response
+- Primary cache: `~/.cache/rdap/<domain>` - stores JSON RDAP response
 - No secondary registrar lookup needed (RDAP responses are comprehensive)
 
 Cache files are named by domain and persist until manually deleted or force-refreshed with `-f` flag.
